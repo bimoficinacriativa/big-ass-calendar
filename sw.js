@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bac-2026-v12';
+const CACHE_NAME = 'bac-v14';
 const ASSETS = [
   './',
   './index.html',

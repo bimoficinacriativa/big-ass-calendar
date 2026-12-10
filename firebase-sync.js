@@ -131,7 +131,9 @@
         console.error('Firestore save timeout — write did not resolve in 10s');
       }
     }, 10000);
-    return getDocRef().set(clean, { merge: true }).then(function () {
+    // Sobrescreve o documento inteiro: o estado local É o calendário completo.
+    // Com merge:true, chaves apagadas de mapas (timeboxing, brainDump) ressuscitavam.
+    return getDocRef().set(clean).then(function () {
       clearTimeout(safetyTimer);
       if (!timedOut) {
         savingInProgress = false;
@@ -277,6 +279,15 @@
     var saveLabel = isNew ? 'Criar' : 'Salvar';
     var nameVal = isNew ? '' : cal.label.replace(/"/g, '&quot;');
     var emojiVal = isNew ? '📅' : cal.emoji;
+    // A partir de outubro, o padrão de um calendário novo já é o ano seguinte
+    var now = new Date();
+    var defaultYear = now.getMonth() >= 9 ? now.getFullYear() + 1 : now.getFullYear();
+    var yearHtml = isNew
+      ? '<div class="cal-editor-field">' +
+          '<label class="cal-editor-label">Ano</label>' +
+          '<input type="number" id="calEditorYear" class="cal-editor-input" value="' + defaultYear + '" min="2000" max="2100" step="1">' +
+        '</div>'
+      : '';
 
     var deleteHtml = canDelete
       ? '<button id="calEditorDelete" class="cal-editor-btn cal-editor-delete">Excluir</button>'
@@ -296,6 +307,7 @@
           '<label class="cal-editor-label">Emoji</label>' +
           '<input type="text" id="calEditorEmoji" class="cal-editor-input cal-editor-emoji" value="' + emojiVal + '">' +
         '</div>' +
+        yearHtml +
         '<div class="cal-editor-actions">' +
           deleteHtml +
           '<span style="flex:1"></span>' +
@@ -330,7 +342,10 @@
       if (!name) return;
 
       if (isNew) {
-        var newCal = { id: generateId(), label: name, emoji: emoji };
+        var yearInput = document.getElementById('calEditorYear');
+        var year = parseInt(yearInput && yearInput.value, 10);
+        if (!(year >= 2000 && year <= 2100)) year = defaultYear;
+        var newCal = { id: generateId(), label: name, emoji: emoji, year: year };
         calendars.push(newCal);
         saveCalendarsToProfile().then(function () {
           stopListening();
@@ -397,6 +412,9 @@
   window.BACSync = {
     get CALENDARS() { return calendars; },
     currentCalendar: function () { return currentCalendar; },
+    currentCalendarInfo: function () {
+      return calendars.find(function (c) { return c.id === currentCalendar; }) || null;
+    },
     isLoggedIn: function () { return !!currentUser; },
     user: function () { return currentUser; },
 

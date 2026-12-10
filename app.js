@@ -1,13 +1,20 @@
 /* ============================================
-   THE BIG A## CALENDAR 2026 — App Logic
+   THE BIG A## CALENDAR — App Logic
    ============================================ */
 (function () {
   'use strict';
 
   // --- Constants ---
-  const YEAR = 2026;
+  // Ano do calendário ativo. Cada calendário tem o seu (settings.year);
+  // é resolvido em applyYear() sempre que o estado muda.
+  let YEAR = 2026;
   const STORAGE_KEY_LEGACY = 'bigasscalendar_2026';
-  const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  let DAYS_IN_MONTH = daysInMonthFor(YEAR);
+
+  function daysInMonthFor(y) {
+    const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    return [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  }
 
   const CATEGORIES = [
     { key: 'adventure',  emoji: '\uD83C\uDFD4\uFE0F', color: '#0094D6' },
@@ -300,6 +307,58 @@
     return now.getFullYear() === YEAR && now.getMonth() === month && now.getDate() === day;
   }
 
+  // Hoje, se hoje cai no ano do calendário; senão 1º/jan (ano futuro) ou 31/dez (ano passado)
+  function defaultDateInYear() {
+    const now = new Date();
+    if (now.getFullYear() === YEAR) return now;
+    return now.getFullYear() < YEAR ? new Date(YEAR, 0, 1) : new Date(YEAR, 11, 31);
+  }
+
+  // --- Ano por calendário ---
+  // Ordem: settings.year salvo > ano do calendário no perfil > ano que mais aparece nos dados > ano atual
+  function resolveYear(s) {
+    if (s && s.settings && s.settings.year) return Number(s.settings.year);
+    if (window.BACSync && window.BACSync.currentCalendarInfo) {
+      const cal = window.BACSync.currentCalendarInfo();
+      if (cal && cal.year) return Number(cal.year);
+    }
+    const counts = {};
+    function bump(str) {
+      const m = /^(\d{4})-/.exec(str || '');
+      if (m) counts[m[1]] = (counts[m[1]] || 0) + 1;
+    }
+    if (s) {
+      (s.labels || []).forEach(l => bump(l.startDate));
+      (s.seasons || []).forEach(x => bump(x.startDate));
+      Object.keys(s.timeboxing || {}).forEach(bump);
+    }
+    let best = null;
+    Object.keys(counts).forEach(y => { if (!best || counts[y] > counts[best]) best = y; });
+    if (best) return Number(best);
+    // Calendário vazio: a partir de outubro já abre no ano seguinte
+    const now = new Date();
+    return now.getMonth() >= 9 ? now.getFullYear() + 1 : now.getFullYear();
+  }
+
+  function applyYear(s) {
+    const y = resolveYear(s);
+    const changed = y !== YEAR;
+    YEAR = y;
+    DAYS_IN_MONTH = daysInMonthFor(YEAR);
+    if (changed) {
+      calYear = YEAR;
+      const d = defaultDateInYear();
+      zoomMonth = d.getMonth();
+      zoomWeekStart = null;
+    }
+    updateYearTexts();
+  }
+
+  function updateYearTexts() {
+    document.title = 'THE BIG A## CALENDAR ' + YEAR;
+    document.querySelectorAll('.title-year').forEach(el => { el.textContent = YEAR; });
+  }
+
   // --- Persistence ---
   function defaultState() {
     return {
@@ -364,6 +423,8 @@
   }
 
   function saveState() {
+    if (!state.settings) state.settings = {};
+    state.settings.year = YEAR;
     if (window.BACSync) {
       window.BACSync.save(state);
     } else {
@@ -375,6 +436,7 @@
     const s = Object.assign(defaultState(), newData);
     if (s.labels && s.labels.length > 0) s.labels = migrateLabels(s.labels);
     state = s;
+    applyYear(state);
     renderGrid();
     updateDashboard();
     if (typeof renderMonthView === 'function') renderMonthView();
@@ -1488,7 +1550,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `bigasscalendar_2026_backup_${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `bigasscalendar_${YEAR}_backup_${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -1502,6 +1564,7 @@
         if (state.labels && state.labels.length > 0) {
           state.labels = migrateLabels(state.labels);
         }
+        applyYear(state);
         saveState();
         setTheme(state.settings.theme);
         renderGrid();
@@ -1518,7 +1581,9 @@
     if (!confirm(t('confirmReset'))) return;
     if (!confirm(t('confirmReset2'))) return;
 
+    const keepYear = YEAR;
     state = defaultState();
+    state.settings.year = keepYear;
     saveState();
     setTheme('blue');
     renderGrid();
@@ -1624,7 +1689,7 @@
       if (param) {
         zoomWeekStart = param;
       } else if (!zoomWeekStart) {
-        zoomWeekStart = getWeekStartForDate(new Date());
+        zoomWeekStart = getWeekStartForDate(defaultDateInYear());
       }
       viewWeek.hidden = false;
       renderWeekView(zoomWeekStart);
@@ -5017,7 +5082,7 @@
   }
 
   // --- Tutorial / Onboarding ---
-  var TUTORIAL_KEY = 'bac2026_tutorial_completed';
+  var TUTORIAL_KEY = 'bac2026_tutorial_completed'; // chave antiga mantida: quem já viu o tutorial não revê
   var tutorialStep = 0;
   var TUTORIAL_STEPS = 8;
   var getLightChecks = {};
@@ -5027,8 +5092,8 @@
       icon: '\uD83D\uDCC5',
       title: { 'pt-br': 'Bons anos n\u00E3o acontecem por acidente.', en: "Good years don't happen by accident." },
       subtitle: {
-        'pt-br': 'Este calend\u00E1rio usa o m\u00E9todo de Jesse Itzler para transformar 2026 no seu ano mais memor\u00E1vel.',
-        en: "This calendar uses Jesse Itzler's method to make 2026 your most memorable year."
+        'pt-br': 'Este calend\u00E1rio usa o m\u00E9todo de Jesse Itzler para transformar {YEAR} no seu ano mais memor\u00E1vel.',
+        en: "This calendar uses Jesse Itzler's method to make {YEAR} your most memorable year."
       },
       body: {
         'pt-br': 'Em 2 minutos voc\u00EA vai aprender a:\n\uD83C\uDFD4\uFE0F Definir seu MISOGI\n\uD83C\uDFAF Planejar mini-aventuras\n\uD83D\uDCAA Construir h\u00E1bitos vencedores\n\uD83D\uDCCB Criar seu roteiro di\u00E1rio',
@@ -5062,8 +5127,8 @@
         en: "When you're 80, you won't remember a single Tuesday meeting. But you'll remember the year you climbed that mountain."
       },
       body: {
-        'pt-br': 'Escolha UMA meta marcante para 2026:\n\u2022 Escrever um livro\n\u2022 Correr uma maratona\n\u2022 Lan\u00E7ar um podcast\n\u2022 Atravessar o Brasil de bicicleta\n\nColoque essa meta como a PRIMEIRA etiqueta no seu calend\u00E1rio. Use a categoria \uD83C\uDFD4\uFE0F Aventura.',
-        en: "Pick ONE memorable goal for 2026:\n\u2022 Write a book\n\u2022 Run a marathon\n\u2022 Launch a podcast\n\u2022 Bike across the country\n\nPlace this goal as the FIRST label on your calendar. Use the \uD83C\uDFD4\uFE0F Adventure category."
+        'pt-br': 'Escolha UMA meta marcante para {YEAR}:\n\u2022 Escrever um livro\n\u2022 Correr uma maratona\n\u2022 Lan\u00E7ar um podcast\n\u2022 Atravessar o Brasil de bicicleta\n\nColoque essa meta como a PRIMEIRA etiqueta no seu calend\u00E1rio. Use a categoria \uD83C\uDFD4\uFE0F Aventura.',
+        en: "Pick ONE memorable goal for {YEAR}:\n\u2022 Write a book\n\u2022 Run a marathon\n\u2022 Launch a podcast\n\u2022 Bike across the country\n\nPlace this goal as the FIRST label on your calendar. Use the \uD83C\uDFD4\uFE0F Adventure category."
       },
       stat: {
         'pt-br': '50 anos \u00D7 1 Misogi = 50 conquistas extraordin\u00E1rias no seu curr\u00EDculo de vida.',
@@ -5132,7 +5197,7 @@
     },
     step7: {
       icon: '\uD83C\uDF89',
-      title: { 'pt-br': 'PRONTO PRA ATACAR 2026!', en: 'READY TO ATTACK 2026!' },
+      title: { 'pt-br': 'PRONTO PRA ATACAR {YEAR}!', en: 'READY TO ATTACK {YEAR}!' },
       body: {
         'pt-br': 'Seus pr\u00F3ximos passos:\n\n1\uFE0F\u20E3 Coloque seu MISOGI no calend\u00E1rio\n2\uFE0F\u20E3 Agende 6 mini-aventuras\n3\uFE0F\u20E3 Escolha o h\u00E1bito do Q1\n4\uFE0F\u20E3 Monte o roteiro de amanh\u00E3',
         en: "Your next steps:\n\n1\uFE0F\u20E3 Place your MISOGI on the calendar\n2\uFE0F\u20E3 Schedule 6 mini-adventures\n3\uFE0F\u20E3 Pick your Q1 habit\n4\uFE0F\u20E3 Build tomorrow's script"
@@ -5162,7 +5227,7 @@
 
   function tt(obj) {
     if (!obj) return '';
-    return obj[state.settings.lang] || obj['en'] || '';
+    return (obj[state.settings.lang] || obj['en'] || '').replace(/\{YEAR\}/g, YEAR);
   }
 
   function shouldShowTutorial() {
@@ -5451,6 +5516,9 @@
     window.addEventListener('resize', applyDevice);
     window.addEventListener('orientationchange', () => setTimeout(applyDevice, 100));
 
+    // Ano do calendário ativo
+    applyYear(state);
+
     // Apply saved theme
     setTheme(state.settings.theme);
 
@@ -5499,7 +5567,16 @@
 
       // Handle calendar switching
       window.BACSync._onCalendarSwitch = function () {
+        const prevSettings = state.settings || {};
         state = loadState();
+        // Calendário novo (vazio) herda tema e idioma do anterior
+        const empty = !state.labels.length && !Object.keys(state.timeboxing || {}).length && !state.seasons.length;
+        if (empty) {
+          state.settings.theme = prevSettings.theme || state.settings.theme;
+          state.settings.lang = prevSettings.lang || state.settings.lang;
+          setTheme(state.settings.theme);
+        }
+        applyYear(state);
         renderGrid();
         updateDashboard();
         if (typeof renderMonthView === 'function') renderMonthView();
