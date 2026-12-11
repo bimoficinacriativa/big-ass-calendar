@@ -4,6 +4,28 @@
 
 ---
 
+## 2026-12-11 — Ciclo #9: Virada pra 2027 + celular em retrato
+
+**Pedido (Marcos):** "criar o Big Ass Calendar 2027", zerar 2026 ("mal usamos, vamos comecar do zero") e "a versao de celular precisa ser mais responsiva".
+
+**Apliquei (2027):**
+- `YEAR` deixou de ser constante: `resolveYear()` = `settings.year` > ano do calendario no perfil > ano mais frequente nos dados > ano atual (a partir de outubro, o seguinte). Fevereiro bissexto por ano. Titulo, tutorial e nome do export seguem o ano
+- Editor de calendario ganhou campo **Ano** na criacao; calendario novo vazio herda tema e idioma
+- **Bug do salvamento:** `set(state, {merge:true})` faz merge PROFUNDO de mapas — dia apagado do timeboxing/brainDump ressuscitava, e o "Resetar Tudo" nunca limpava a nuvem. Agora `set(state)` sobrescreve o documento
+- Firestore: backup dos 11 calendarios (5 contas) em `03-dados/backups/firestore-final-2026_2026-12-10/` (local, fora do git) e PATCH sem `updateMask` zerando todos com `settings.year = 2027` (tema/idioma mantidos)
+
+**Apliquei (celular):**
+- **Causa raiz:** a grade do ano (900px) estourava a tela; o Chrome/iOS AMPLIA o layout viewport pra caber o conteudo, `innerWidth` virava 683 e `detectDevice()` devolvia `macbook-air` — nenhuma regra de celular valia. Fix: `minimum-scale=1` na meta viewport
+- Retrato usa a grade transposta (12 meses em colunas x 31 dias) — o ano inteiro cabe na largura, sem rolar de lado
+- Barra de cima vira uma linha que rola de lado, com Dashboard, idioma e ajuda primeiro (o botao do Dashboard estava FORA da tela)
+- View Dia abria em hoje (11/12/2026) dentro do calendario 2027: `defaultDateInYear()` no dia e no botao HOJE
+
+**Verifiquei:** Playwright headless 390x844 e 844x390 (arquivo local e site publicado). Retrato: `scrollWidth` 683 → 390, device `iphone-portrait`, semana em carrossel, dia em 01/01/2027.
+
+**Pendente:** paisagem ainda estoura 60px (904 > 844) na barra de cima; testar em iPhone FISICO; ligar metas da empresa (faturamento, conteudo, lancamentos) ao calendario.
+
+---
+
 ## 2026-08-16 — Ciclo #8: Arrastar por toque (alca + trilho de dias)
 
 **Pedido (Marcos):** "loop kaizen pra implementar toque e arraste no mobile" — fechar a limitacao do Ciclo #7 (DnD nativo nao dispara em toque).

@@ -350,6 +350,7 @@
       const d = defaultDateInYear();
       zoomMonth = d.getMonth();
       zoomWeekStart = null;
+      zoomDayDate = null;
     }
     updateYearTexts();
   }
@@ -449,7 +450,8 @@
     const grid = document.getElementById('calendarGrid');
     grid.classList.remove('transposed');
 
-    if (currentDevice === 'monitor-vertical') {
+    // Telas em pé (monitor vertical e celular em retrato): meses viram colunas, o ano inteiro cabe na largura
+    if (currentDevice === 'monitor-vertical' || currentDevice === 'iphone-portrait') {
       return renderTransposedGrid();
     }
 
@@ -1672,7 +1674,7 @@
       if (param) {
         zoomDayDate = param;
       } else if (!zoomDayDate) {
-        zoomDayDate = formatDateISO(new Date());
+        zoomDayDate = formatDateISO(defaultDateInYear());
       }
       viewDay.hidden = false;
       document.getElementById('dayNav').style.display = '';
@@ -3169,7 +3171,7 @@
   }
 
   function zoomDayToday() {
-    zoomDayDate = formatDateISO(new Date());
+    zoomDayDate = formatDateISO(defaultDateInYear());
     setZoom('day', zoomDayDate);
   }
 
@@ -3598,7 +3600,8 @@
 
     if (prev !== currentDevice) {
       // Re-render grid when switching to/from vertical monitor (transposed grid)
-      if (currentDevice === 'monitor-vertical' || prev === 'monitor-vertical') {
+      const transposedDevices = ['monitor-vertical', 'iphone-portrait'];
+      if (transposedDevices.includes(currentDevice) !== transposedDevices.includes(prev)) {
         renderGrid();
         setZoom(zoomMode);
       }

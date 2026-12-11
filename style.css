@@ -5434,3 +5434,47 @@ body {
 
   .day-done-toggle { display: none !important; }
 }
+
+/* ============================================
+   CELULAR EM RETRATO (Kaizen #9, dez/2026)
+   Fica no fim do arquivo de propósito: vence as regras genéricas acima.
+   ============================================ */
+@media (max-width: 430px) {
+  /* Barra de cima: uma linha que rola de lado, painel e idioma primeiro */
+  .toolbar-right {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 8px;
+    padding-bottom: 2px;
+  }
+  .toolbar-right::-webkit-scrollbar { display: none; }
+  .toolbar-right > * { flex-shrink: 0; }
+  #btnPanel { order: -3; }
+  #btnLang { order: -2; }
+  #btnHelp { order: -1; }
+  .theme-selector { flex-wrap: nowrap; gap: 6px; }
+  .theme-dot { width: 22px; height: 22px; }
+
+  /* Zoom bar: 8 botões cabem numa linha */
+  .zoom-bar { overflow-x: auto; scrollbar-width: none; }
+  .zoom-bar::-webkit-scrollbar { display: none; }
+  .zoom-group { flex-wrap: nowrap; }
+  .zoom-btn { padding: 4px 8px; flex-shrink: 0; }
+
+  /* Ano inteiro na largura da tela: 12 colunas (meses) x 31 linhas (dias) */
+  .calendar-grid.transposed {
+    width: 100%;
+    min-height: 0;
+    grid-template-columns: 20px repeat(12, minmax(0, 1fr));
+    grid-template-rows: 26px repeat(31, minmax(28px, auto));
+  }
+  .calendar-grid.transposed .cell-month-header-t { font-size: 10px; letter-spacing: 0; }
+  .calendar-grid.transposed .cell-day-label-t { font-size: 10px; }
+  .calendar-grid.transposed .cell { min-height: 28px; padding: 1px; }
+  .calendar-grid.transposed .cell-dow { font-size: 7px; }
+  .calendar-grid.transposed .cell-num { display: none; }
+  .calendar-grid.transposed .label-block { font-size: 7px; line-height: 1.1; }
+}
