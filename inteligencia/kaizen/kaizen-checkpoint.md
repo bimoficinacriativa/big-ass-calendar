@@ -2,7 +2,7 @@
 
 > Visao centralizada de progresso.
 
-Ultima atualizacao: **2026-08-16 (Ciclo #8 — Arrastar por toque: alca + trilho de dias)**
+Ultima atualizacao: **2026-12-11 (Ciclo #9 — Virada pra 2027 + celular em retrato)**
 
 ---
 
@@ -24,7 +24,10 @@ Ultima atualizacao: **2026-08-16 (Ciclo #8 — Arrastar por toque: alca + trilho
 | K01 | Reorganizacao estrutural seguindo padrao OC_Kaizen-do-mapa | ✅ | ✅ | Commitar as delecoes pendentes de `01 timeblocking/` e `docs/` (feitas em disco, nunca commitadas) |
 | K02 | Documentar metodo de deploy | ✅ | ✅ | Fechado no Ciclo #6: deploy e **GitHub Pages** (`.github/workflows/deploy.yml`, push na `main`); CLAUDE.md corrigido |
 | K03 | Quick wins de acessibilidade (contraste, meta desc, inert) | ✅ identificados Ciclo #2 | ❌ | Aplicar os 3 fixes em 1 ciclo |
-| K04 | Periodos da semana nos renderers mobile e monitor vertical | ✅ Ciclo #6 | ❌ | Anexar `buildWeekPeriods(dateStr)` em `renderWeekViewMobile` e `renderWeekViewStacked` |
+| K04 | Periodos da semana nos renderers mobile e monitor vertical | ✅ Ciclo #6 | ✅ Ciclo #7 | Fechado |
+| K05 | Ano por calendario (2027) + salvamento sem merge | ✅ Ciclo #9 | ✅ `6c89406` | Fechado; calendarios zerados com backup local |
+| K06 | Celular em retrato (viewport + grade transposta + toolbar) | ✅ Ciclo #9 | ✅ `73d43a8` | Paisagem: toolbar estoura 60px; testar em iPhone fisico |
+| K07 | Ligar metas da empresa (faturamento, conteudo, lancamentos) ao calendario | ❌ | ❌ | Marcos dizer onde estao as metas 2027 |
 
 ---
 
@@ -43,6 +46,9 @@ Ultima atualizacao: **2026-08-16 (Ciclo #8 — Arrastar por toque: alca + trilho
 | Fonte principal | index.html | Barlow Condensed 600/700/800/900 |
 | Temas | index.html | 12 temas (peach→black) |
 | JSON canonico | estado/cursor.json | `03-dados/atual/bigasscalendar_2026.json` (fonte unica, geradores todos apontam pra la) |
+| **Ano do calendario** (Ciclo #9) | app.js `resolveYear()` | `settings.year` > ano no perfil > ano dos dados > ano atual (outubro em diante = seguinte). Nada fixo no HTML |
+| **Salvar no Firestore** (Ciclo #9) | firebase-sync.js | `set(state)` SEM merge (merge profundo ressuscitava chaves apagadas) |
+| Backup pre-2027 | 03-dados/backups/firestore-final-2026_2026-12-10/ | 11 calendarios, 5 contas, local, fora do git |
 | Pipeline de dados | raiz | `01-plano-marcos/` → `02-geradores/` → `03-dados/atual/` → upload manual no app |
 | Protocolo de estrutura | CLAUDE.md | Segue padrao `OC_Kaizen-do-mapa/01-protocolo/estrutura-de-projeto.md` |
 
@@ -68,6 +74,9 @@ Ultima atualizacao: **2026-08-16 (Ciclo #8 — Arrastar por toque: alca + trilho
 | Horario por entrada na semana (ancora, prefixo "14h", picker) | Funcional |
 | Mover entrada de dia: arrastar (mouse) + editor dia+hora | Funcional |
 | Arrastar por TOQUE (alca ≡ + trilho de dias no carrossel) | Funcional (falta teste em iPhone fisico) |
+| Ano por calendario (2027 ativo, campo Ano no editor) | Funcional |
+| iPhone retrato (ano em 12 colunas x 31 linhas, toolbar rolavel) | Funcional no headless; falta iPhone fisico |
+| iPhone paisagem | Parcial: toolbar estoura ~60px |
 
 ---
 
@@ -143,6 +152,9 @@ Ultima atualizacao: **2026-08-16 (Ciclo #8 — Arrastar por toque: alca + trilho
 - [x] Drag-and-drop de entradas entre dias/periodos na semana (Ciclo #7)
 - [x] Arrastar em telas de toque (Ciclo #8: alca + trilho de dias, Pointer Events)
 - [ ] Testar o arrasto por toque em iPhone FISICO (`touch-action` e safe-area no Safari real)
+- [ ] Testar retrato 2027 em iPhone FISICO (ano, toolbar, dia em 01/01)
+- [ ] Paisagem no celular: toolbar 904px numa tela de 844px
+- [ ] K07: metas da empresa no calendario (esperando a fonte das metas)
 - [ ] Modularizar app.js (**5205 linhas** monoliticas, +187 no Ciclo #7)
 - [ ] Purge CSS nao utilizado (**5266 linhas** → meta <4000)
 - [ ] Auditar security rules do Firestore
@@ -164,6 +176,9 @@ Ultima atualizacao: **2026-08-16 (Ciclo #8 — Arrastar por toque: alca + trilho
 - **Indice de slide != offset do dia**: `getWeekDays` filtra dias fora do ano; na semana que cruza 1º de janeiro os dois divergem e `swipeTo` cai no vazio
 - **Toque emite click sintetico ~300ms apos o drop** — precisa ser engolido, senao foca o campo sob o ponto de soltura e sobe o teclado
 - Cor de overlay tirada de `var(--title)` vira branco-no-branco nos temas escuros; overlay flutuante pede cor fixa
+- **Conteudo mais largo que a tela faz o celular AMPLIAR o layout viewport**: `innerWidth` mente (683 num iPhone de 390) e o `detectDevice()` erra. `minimum-scale=1` + nada estourando
+- **Firestore `set(..., {merge:true})` faz merge PROFUNDO de mapas**: chave apagada localmente volta da nuvem. Estado inteiro = `set()` sem merge
+- Ano trocado: toda data padrao (`hoje`) precisa cair DENTRO do ano do calendario (`defaultDateInYear()`)
 
 ---
 

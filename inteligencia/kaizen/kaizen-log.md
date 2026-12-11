@@ -22,6 +22,8 @@
 
 **Verifiquei:** Playwright headless 390x844 e 844x390 (arquivo local e site publicado). Retrato: `scrollWidth` 683 → 390, device `iphone-portrait`, semana em carrossel, dia em 01/01/2027.
 
+**Publicado:** `6c89406` (2027) e `73d43a8` (celular) na `main`; deploy GitHub Pages ok, site servindo `bac-v15` com `minimum-scale=1` (conferido por curl em 11/12).
+
 **Pendente:** paisagem ainda estoura 60px (904 > 844) na barra de cima; testar em iPhone FISICO; ligar metas da empresa (faturamento, conteudo, lancamentos) ao calendario.
 
 ---
