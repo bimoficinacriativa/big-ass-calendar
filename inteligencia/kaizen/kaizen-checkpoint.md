@@ -2,7 +2,7 @@
 
 > Visao centralizada de progresso.
 
-Ultima atualizacao: **2026-12-11 (Ciclo #9 — Virada pra 2027 + celular em retrato)**
+Ultima atualizacao: **2026-12-14 (Ciclo #10 — Trava anti-sobrescrita na nuvem)**
 
 ---
 
@@ -27,7 +27,8 @@ Ultima atualizacao: **2026-12-11 (Ciclo #9 — Virada pra 2027 + celular em retr
 | K04 | Periodos da semana nos renderers mobile e monitor vertical | ✅ Ciclo #6 | ✅ Ciclo #7 | Fechado |
 | K05 | Ano por calendario (2027) + salvamento sem merge | ✅ Ciclo #9 | ✅ `6c89406` | Fechado; calendarios zerados com backup local |
 | K06 | Celular em retrato (viewport + grade transposta + toolbar) | ✅ Ciclo #9 | ✅ `73d43a8` | Paisagem: toolbar estoura 60px; testar em iPhone fisico |
-| K07 | Ligar metas da empresa (faturamento, conteudo, lancamentos) ao calendario | ❌ | ❌ | Marcos dizer onde estao as metas 2027 |
+| K07 | Ligar metas da empresa (faturamento, conteudo, lancamentos) ao calendario | 🟡 | 🟡 lancamentos | 9 lancamentos 2027 no calendario Lancamentos 🚀 (bim.oficina@, fonte Monday 18442800609); faltam metas de faturamento (Notion do Douglas) |
+| K08 | Trava anti-sobrescrita: save so depois de ler a nuvem | ✅ Ciclo #10 | ✅ | Fechado; limite: edicao offline antes da 1a leitura nao sobe |
 
 ---
 
@@ -48,6 +49,7 @@ Ultima atualizacao: **2026-12-11 (Ciclo #9 — Virada pra 2027 + celular em retr
 | JSON canonico | estado/cursor.json | `03-dados/atual/bigasscalendar_2026.json` (fonte unica, geradores todos apontam pra la) |
 | **Ano do calendario** (Ciclo #9) | app.js `resolveYear()` | `settings.year` > ano no perfil > ano dos dados > ano atual (outubro em diante = seguinte). Nada fixo no HTML |
 | **Salvar no Firestore** (Ciclo #9) | firebase-sync.js | `set(state)` SEM merge (merge profundo ressuscitava chaves apagadas) |
+| **Trava de gravacao** (Ciclo #10) | firebase-sync.js `hydratedCalendar` | Nada sobe pro Firestore antes de o calendario atual ser lido do SERVIDOR (`fromCache` nao conta). Debounce guarda o `calId` e morre na troca |
 | Backup pre-2027 | 03-dados/backups/firestore-final-2026_2026-12-10/ | 11 calendarios, 5 contas, local, fora do git |
 | Pipeline de dados | raiz | `01-plano-marcos/` → `02-geradores/` → `03-dados/atual/` → upload manual no app |
 | Protocolo de estrutura | CLAUDE.md | Segue padrao `OC_Kaizen-do-mapa/01-protocolo/estrutura-de-projeto.md` |
@@ -178,6 +180,8 @@ Ultima atualizacao: **2026-12-11 (Ciclo #9 — Virada pra 2027 + celular em retr
 - Cor de overlay tirada de `var(--title)` vira branco-no-branco nos temas escuros; overlay flutuante pede cor fixa
 - **Conteudo mais largo que a tela faz o celular AMPLIAR o layout viewport**: `innerWidth` mente (683 num iPhone de 390) e o `detectDevice()` erra. `minimum-scale=1` + nada estourando
 - **Firestore `set(..., {merge:true})` faz merge PROFUNDO de mapas**: chave apagada localmente volta da nuvem. Estado inteiro = `set()` sem merge
+- **`set()` sem merge + cache velho = apagao**: qualquer `saveState()` disparado antes da leitura da nuvem (ex.: `setTheme` na troca de calendario) substitui o documento inteiro. Gravacao so com o calendario hidratado do servidor
+- **Nunca mandar o usuario "trocar de calendario e voltar" pra atualizar** enquanto houver aparelho com cache velho: foi isso que apagou os lancamentos pela 2a vez
 - Ano trocado: toda data padrao (`hoje`) precisa cair DENTRO do ano do calendario (`defaultDateInYear()`)
 
 ---

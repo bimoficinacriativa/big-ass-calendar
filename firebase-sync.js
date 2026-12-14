@@ -31,6 +31,10 @@
   let onStateChangeCallback = null;
   let savingInProgress = false;
   let saveDebounceTimer = null;
+  // Trava anti-sobrescrita: só grava na nuvem o calendário que já foi lido da nuvem
+  // nesta sessão. Antes disso o estado local pode ser um cache velho (vazio) e o
+  // set() sem merge apagaria o que está no Firestore.
+  let hydratedCalendar = null;
   let syncStatus = 'idle'; // 'idle' | 'saving' | 'saved' | 'error' | 'offline'
 
   // localStorage key scoped by UID (isolates data between accounts)
@@ -79,10 +83,10 @@
   }
 
   // --- Firestore ---
-  function getDocRef() {
+  function getDocRef(calId) {
     if (!currentUser) return null;
     return db.collection('users').doc(currentUser.uid)
-      .collection('calendars').doc(currentCalendar);
+      .collection('calendars').doc(calId || currentCalendar);
   }
 
   function setSyncStatus(status) {
@@ -112,8 +116,14 @@
     el.innerHTML = html;
   }
 
-  function saveToFirestore(state) {
+  function saveToFirestore(state, calId) {
     if (!currentUser) {
+      setSyncStatus('idle');
+      return Promise.resolve();
+    }
+    if (hydratedCalendar !== calId || calId !== currentCalendar) {
+      // Nuvem ainda não lida (ou calendário trocado no meio): não sobrescrever
+      console.warn('Save bloqueado: calendário ' + calId + ' ainda não foi lido da nuvem');
       setSyncStatus('idle');
       return Promise.resolve();
     }
@@ -133,7 +143,7 @@
     }, 10000);
     // Sobrescreve o documento inteiro: o estado local É o calendário completo.
     // Com merge:true, chaves apagadas de mapas (timeboxing, brainDump) ressuscitavam.
-    return getDocRef().set(clean).then(function () {
+    return getDocRef(calId).set(clean).then(function () {
       clearTimeout(safetyTimer);
       if (!timedOut) {
         savingInProgress = false;
@@ -149,7 +159,10 @@
 
   function loadFromFirestore() {
     if (!currentUser) return Promise.resolve(null);
-    return getDocRef().get().then(function (doc) {
+    var calId = currentCalendar;
+    return getDocRef(calId).get().then(function (doc) {
+      // Só conta como lido se veio do servidor (offline o get() devolve o cache)
+      if (!doc.metadata.fromCache && calId === currentCalendar) hydratedCalendar = calId;
       if (doc.exists) return doc.data();
       return null;
     });
@@ -158,7 +171,10 @@
   function listenToFirestore(callback) {
     if (unsubscribeSnapshot) unsubscribeSnapshot();
     if (!currentUser) return;
-    unsubscribeSnapshot = getDocRef().onSnapshot(function (doc) {
+    var calId = currentCalendar;
+    unsubscribeSnapshot = getDocRef(calId).onSnapshot(function (doc) {
+      // Primeira foto do servidor libera a gravação (caso o get() tenha caído no cache)
+      if (!doc.metadata.fromCache && calId === currentCalendar) hydratedCalendar = calId;
       if (savingInProgress) return;
       if (doc.exists && doc.metadata.hasPendingWrites === false) {
         callback(doc.data());
@@ -175,6 +191,9 @@
 
   // --- Calendar Switcher ---
   function setCalendar(calId) {
+    // Save pendente do calendário anterior não pode cair no novo
+    if (saveDebounceTimer) { clearTimeout(saveDebounceTimer); saveDebounceTimer = null; }
+    hydratedCalendar = null;
     currentCalendar = calId;
     localStorage.setItem('bac_current_calendar', calId);
   }
@@ -421,11 +440,18 @@
     save: function (state) {
       localStorage.setItem(storageKey(), JSON.stringify(state));
       if (!currentUser) return; // No Firestore sync without login
+      // Estado montado antes de ler a nuvem é cache: nunca sobe (nem depois do debounce)
+      if (hydratedCalendar !== currentCalendar) {
+        console.warn('Save bloqueado: calendário ' + currentCalendar + ' ainda não foi lido da nuvem');
+        return;
+      }
       // Debounce Firestore writes (500ms) to avoid spamming on rapid input
       if (saveDebounceTimer) clearTimeout(saveDebounceTimer);
       setSyncStatus('saving');
+      var calId = currentCalendar;
       saveDebounceTimer = setTimeout(function () {
-        saveToFirestore(state);
+        saveDebounceTimer = null;
+        saveToFirestore(state, calId);
       }, 500);
     },
 

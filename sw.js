@@ -1,9 +1,10 @@
-const CACHE_NAME = 'bac-v16';
+const CACHE_NAME = 'bac-v17';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
   './app.js',
+  './firebase-sync.js',
   './manifest.json',
   './icon-180.png',
   './icon-192.png',

@@ -4,6 +4,26 @@
 
 ---
 
+## 2026-12-14 — Ciclo #10: Trava anti-sobrescrita na nuvem
+
+**Pedido (Marcos):** lancamentos 2027 (Monday "Central de Lancamentos") no calendario Lancamentos 🚀 da conta bim.oficina@; depois "nao to vendo nada inserido" e "roda um loop kaizen para corrigir tudo isso".
+
+**Incidente:** os 9 lancamentos gravados por REST as 02:24 UTC sumiram 2x: 18:37:20 e 18:40:06 UTC (logo depois de eu regravar, quando o Marcos trocou de calendario e voltou, seguindo a MINHA instrucao). O tema mudou de darkgray pra blue em ambas = assinatura do bug.
+
+**Causa raiz:** troca de calendario carrega o cache do localStorage (velho, vazio desde a virada pra 2027) → `_onCalendarSwitch` ve "vazio" → herda o tema via `setTheme()` → `setTheme` chama `saveState()` → `set()` SEM merge (Ciclo #9) substitui o documento inteiro na nuvem. O Ciclo #9 trocou merge por sobrescrita e com isso qualquer save de estado velho virou apagao total.
+
+**Apliquei:**
+- `30b269d` (1a correcao, publicada 14/12): a troca so pinta o cache; herdar tema/idioma so depois que a nuvem confirma que o calendario nao existe
+- **Trava em `firebase-sync.js`:** `hydratedCalendar` = calendario ja lido do SERVIDOR nesta sessao. `save()` e `saveToFirestore()` recusam gravar enquanto nao for o calendario atual. Leitura que veio do cache (offline, `metadata.fromCache`) nao libera; a primeira foto do servidor no `onSnapshot` libera
+- Save pendente (debounce 500ms) guarda o `calId` e e cancelado na troca: antes, editar e trocar em menos de 500ms gravava o estado de A dentro de B
+- `firebase-sync.js` entrou no precache do service worker (`bac-v17`)
+
+**Verifiquei:** harness Node com Firebase simulado (`scratchpad/t/harness.js`): versao nova 6/6, versao antiga falha 5/6 (save antes da leitura, troca no meio do debounce, cache offline). Lancamentos regravados e conferidos na nuvem: 9 labels.
+
+**Limite conhecido:** edicao feita OFFLINE antes da primeira leitura do servidor fica so no aparelho (nao sobe). Dois aparelhos editando o mesmo calendario ao mesmo tempo: ultimo a salvar vence o documento inteiro.
+
+---
+
 ## 2026-12-11 — Ciclo #9: Virada pra 2027 + celular em retrato
 
 **Pedido (Marcos):** "criar o Big Ass Calendar 2027", zerar 2026 ("mal usamos, vamos comecar do zero") e "a versao de celular precisa ser mais responsiva".
