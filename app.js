@@ -5572,12 +5572,10 @@
       window.BACSync._onCalendarSwitch = function () {
         const prevSettings = state.settings || {};
         state = loadState();
-        // Calendário novo (vazio) herda tema e idioma do anterior
-        const empty = !state.labels.length && !Object.keys(state.timeboxing || {}).length && !state.seasons.length;
-        if (empty) {
-          state.settings.theme = prevSettings.theme || state.settings.theme;
-          state.settings.lang = prevSettings.lang || state.settings.lang;
-          setTheme(state.settings.theme);
+        // O cache local pode estar velho (vazio) enquanto a nuvem tem dados:
+        // aqui só desenha, nunca salva. Salvar daqui apagava o calendário na nuvem.
+        if (state.settings && state.settings.theme) {
+          document.documentElement.setAttribute('data-theme', state.settings.theme);
         }
         applyYear(state);
         renderGrid();
@@ -5590,7 +5588,14 @@
         });
         // Load cloud data for new calendar
         window.BACSync.loadFromCloud().then(function (cloudData) {
-          if (cloudData) reloadFromState(cloudData);
+          if (cloudData) {
+            reloadFromState(cloudData);
+          } else {
+            // Calendário novo de verdade (nada na nuvem): herda tema e idioma do anterior
+            state.settings.theme = prevSettings.theme || state.settings.theme;
+            state.settings.lang = prevSettings.lang || state.settings.lang;
+            setTheme(state.settings.theme);
+          }
         });
       };
     }
