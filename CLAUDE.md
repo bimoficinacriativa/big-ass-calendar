@@ -29,6 +29,9 @@ BIG ASS CALENDAR/
 ├── sw.js, manifest.json               ← service worker + PWA manifest
 ├── icon-180.png, icon-192.png, icon-512.png
 │
+├── ferramentas/
+│   └── calendario.py                  ← grava itens no Firestore com segurança (ver seção abaixo)
+│
 # PIPELINE DE DADOS (Kanban visível nas pastas numeradas)
 ├── 01-plano-marcos/                   ← conteúdo pessoal do ano
 │   ├── PLANO-2026.md                  ← plano macro (seasons, lançamentos, metas)
@@ -116,6 +119,30 @@ BIG ASS CALENDAR/
 - Antes de mexer em `app.js` ou `style.css`, ler `inteligencia/kaizen/kaizen-checkpoint.md`
 - Após mudança significativa (feature nova, fix, refactor): entry no `kaizen-log.md` (prepend) + atualizar checkpoint
 - Trilha de estudo em `kaizen-melhoria-continua.md` orienta o que aprender antes do próximo ciclo
+
+---
+
+## Gravar itens no calendário (Claude de qualquer pessoa)
+
+Os calendários da equipe (Jessica, MAPA Gravações, Marcos, Lançamentos) ficam no login **bim.oficina@gmail.com** do app. Pra pôr, listar ou tirar itens, use **sempre** a ferramenta. Nunca escreva no Firestore na mão:
+
+```bash
+python3 ferramentas/calendario.py calendarios                       # lista os calendários
+python3 ferramentas/calendario.py listar --cal Jessica               # itens com id
+python3 ferramentas/calendario.py adicionar --cal Jessica --texto "Reunião com o gestor" \
+        --cat finance --inicio 2027-02-05 [--fim 2027-02-06] [--dry-run]
+python3 ferramentas/calendario.py importar --cal Lançamentos itens.json [--dry-run]
+python3 ferramentas/calendario.py remover --cal Jessica --id <id> [--dry-run]
+```
+
+- Precisa do `gcloud` logado numa conta dona do projeto `oc-big-ass-calendar` (bim.oficina@ ou contato@). Outra conta: `--conta` ou `BAC_GCLOUD_ACCOUNT`.
+- `importar` lê uma lista JSON de `{texto, cat, inicio, fim}` (ou `text, category, startDate, endDate`). Item igual (mesmo texto e datas) é pulado.
+- **Categorias e cores** (a cor é forçada pela categoria): `adventure` azul · `business` laranja · `kids` roxo · `health` verde · `personal` amarelo · `finance` ciano · `family` vermelho · `marriage` rosa. Na equipe, usamos: azul = masterclass e criativos, laranja = vendas e carrinho, roxo = estágio e equipe (e Jornada ES no Lançamentos), verde = concurso, amarelo = curso e gravação, ciano = decisões e Orange, vermelho = folga e festa.
+- Data fora do ano do calendário é recusada, porque o app não mostra.
+
+**Por que não gravar na mão:** o app salva o documento INTEIRO (`set()` sem merge). Um PATCH sem `updateMask=labels` apaga tema, timeboxing e o resto. Um PATCH sem a trava `currentDocument.updateTime` atropela quem editou no app no mesmo minuto. A ferramenta faz as duas coisas, guarda um backup do antes em `~/.bac-backups/` e confere depois de gravar. Se responder "Alguém salvou este calendário agora há pouco", é só rodar de novo.
+
+**Depois de gravar:** quem está com o app aberto vê sozinho. Nunca peça pra "trocar de calendário e voltar" como forma de atualizar: foi assim que os lançamentos sumiram em 14/12 (corrigido na `bac-v17`, mas aparelho com versão velha ainda pode fazer isso). Mande recarregar a página.
 
 ---
 

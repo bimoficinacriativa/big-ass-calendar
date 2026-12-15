@@ -4,6 +4,22 @@
 
 ---
 
+## 2026-12-15 — Ciclo #11: Ferramenta segura pra gravar itens (Jessica no Claude dela)
+
+**Pedido (Marcos):** a Jessica vai mexer no calendário pelo Claude Code dela (mesmo GitHub e mesma conta Google bim.oficina@, dona do repositório e do projeto Firebase). "Roda um loop kaizen de melhoria continua", com a receita de gravação no CLAUDE.md.
+
+**Problema:** no Ciclo #10, gravar itens por fora dependeu de eu saber 3 detalhes (`updateMask=labels`, trava `updateTime`, cor = categoria). Um Claude novo, sem esse histórico, faria um PATCH no documento inteiro e apagaria o calendário, o mesmo estrago de 14/12.
+
+**Apliquei:**
+- `ferramentas/calendario.py` (Python puro, sem dependências): `calendarios`, `listar`, `adicionar`, `importar`, `remover`. Acha o calendário pelo nome, o UID pelo e-mail do login, grava só `labels` com a trava de versão, faz backup em `~/.bac-backups/` e confere a contagem depois. Recusa categoria inválida, data fora do ano do calendário e item repetido. Tem `--dry-run`
+- CLAUDE.md: seção "Gravar itens no calendário", com comandos, contas, categorias e cores usadas pela equipe e o porquê da trava
+
+**Verifiquei:** listar os 4 calendários e os 29 itens da Jessica; recusas (data em 2026, categoria "xyz", ORANGE FRIDAY repetido, calendário "M" ambíguo); ida e volta real no Lançamentos (24 → 25 → 24, conferido); escrita com updateTime velho recusada sem gravar nada.
+
+**Pendente:** o app ainda não deixa ver quem criou cada item; se Marcos e Jessica editarem o mesmo calendário pelo app ao mesmo tempo, quem salvar por último sobrescreve o outro (limite do Ciclo #10).
+
+---
+
 ## 2026-12-14 — Ciclo #10: Trava anti-sobrescrita na nuvem
 
 **Pedido (Marcos):** lancamentos 2027 (Monday "Central de Lancamentos") no calendario Lancamentos 🚀 da conta bim.oficina@; depois "nao to vendo nada inserido" e "roda um loop kaizen para corrigir tudo isso".

@@ -12,3 +12,6 @@ _referencia/prompt-claude-code.md
 
 # Estado local
 estado/cursor.json
+
+# Python
+__pycache__/
